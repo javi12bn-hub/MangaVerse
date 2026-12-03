@@ -1,0 +1,88 @@
+//CREACION DE TABLAS Y BASE DE DATOS
+
+CREATE DATABASE IF NOT EXISTS mangaverse
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE mangaverse;
+
+-- Tabla de tipos de producto (1 = Manga Individual, 2 = Box Set)
+CREATE TABLE IF NOT EXISTS tipo_producto (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+);
+
+-- Tabla de proveedores
+CREATE TABLE IF NOT EXISTS proveedor (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    rut VARCHAR(20) NOT NULL UNIQUE,
+    nombre_empresa VARCHAR(100) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    correo VARCHAR(100) NOT NULL,
+    direccion VARCHAR(150) NOT NULL
+);
+
+-- Tabla principal de productos (MangaIndividual y BoxSet)
+CREATE TABLE IF NOT EXISTS producto (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_tipo INT NOT NULL,
+    id_proveedor INT NOT NULL,
+    codigo VARCHAR(30) NOT NULL UNIQUE,
+    titulo VARCHAR(150) NOT NULL,
+    autor VARCHAR(100) NOT NULL,
+    editorial VARCHAR(100) NOT NULL,
+    precio_base DECIMAL(10, 2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    -- Campos específicos de MangaIndividual
+    numero_tomo INT NULL,
+    es_edicion_especial BOOLEAN NULL DEFAULT FALSE,
+    -- Campos específicos de BoxSet
+    cantidad_tomos INT NULL,
+    descuento_pack DECIMAL(5, 2) NULL DEFAULT 0.00,
+    CONSTRAINT fk_producto_tipo FOREIGN KEY (id_tipo) REFERENCES tipo_producto(id),
+    CONSTRAINT fk_producto_proveedor FOREIGN KEY (id_proveedor) REFERENCES proveedor(id)
+);
+
+//Insercion datos
+
+-- Tipos base necesarios para diferenciar subtipos
+INSERT INTO tipo_producto (id, nombre) VALUES
+(1, 'Manga Individual'),
+(2, 'Box Set');
+
+-- Proveedores de ejemplo
+INSERT INTO proveedor (rut, nombre_empresa, telefono, correo, direccion) VALUES
+('76.123.456-7', 'Editorial Ivrea Chile', '+56912345678', 'ventas@ivrechile.cl', 'Av. Providencia 1234, Santiago'),
+('77.987.654-3', 'Panini Manga Distribuciones', '+56987654321', 'contacto@paninimanga.cl', 'Av. Apoquindo 4500, Las Condes');
+
+-- Productos de ejemplo (1 Manga Individual y 1 Box Set)
+INSERT INTO producto (id_tipo, id_proveedor, codigo, titulo, autor, editorial, precio_base, stock, numero_tomo, es_edicion_especial, cantidad_tomos, descuento_pack) VALUES
+(1, 1, 'MNG-001', 'Chainsaw Man Vol. 1', 'Tatsuki Fujimoto', 'Ivrea', 9990.00, 15, 1, TRUE, NULL, NULL),
+(2, 2, 'BOX-001', 'Death Note Black Edition Box Set', 'Tsugumi Ohba', 'Panini', 54990.00, 5, NULL, NULL, 6, 0.15);
+
+//CONSULTAS USADAS SQL
+-- Listar todos los productos reconstruyendo su objeto Provedor (ProductoRepository.obtenerTodos)
+SELECT p.*, pr.rut, pr.nombre_empresa, pr.telefono, pr.correo, pr.direccion
+FROM producto p
+INNER JOIN proveedor pr ON p.id_proveedor = pr.id;
+
+-- Insertar un nuevo producto (ProductoRepository.guardar)
+INSERT INTO producto (id_tipo, id_proveedor, codigo, titulo, autor, editorial, precio_base, stock, numero_tomo, es_edicion_especial, cantidad_tomos, descuento_pack)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Actualizar un producto existente (ProductoRepository.actualizar)
+UPDATE producto
+SET id_tipo = ?, id_proveedor = ?, codigo = ?, titulo = ?, autor = ?, editorial = ?,
+    precio_base = ?, stock = ?, numero_tomo = ?, es_edicion_especial = ?,
+    cantidad_tomos = ?, descuento_pack = ?
+WHERE id = ?;
+
+-- Eliminar un producto por ID (ProductoRepository.eliminar)
+DELETE FROM producto WHERE id = ?;
+
+-- Listar todos los proveedores (ProvedorRepository.obtenerTodos)
+SELECT id, rut, nombre_empresa, telefono, correo, direccion FROM proveedor;
+
+-- Insertar un nuevo proveedor (ProvedorRepository.guardar)
+INSERT INTO proveedor (rut, nombre_empresa, telefono, correo, direccion)
+VALUES (?, ?, ?, ?, ?);
